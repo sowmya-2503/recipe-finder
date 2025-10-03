@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recipe Finder</title>
+<style>
+body {
+ font-family: Arial, sans-serif;
+ background:url('download.jpg') no-repeat center center fixed;
+ background-size: cover;
+ margin:0;
+ padding:0; 
+}
+header { 
+background: rgba(255, 255, 255, 0.2);
+    color: #333;
+    padding: 20px;
+    text-align: center;
+ }
+.search-bar {
+ margin-top: 10px;
+ }
+.search-bar input, 
+.search-bar select,
+ .search-bar button { 
+padding: 10px;
+ margin: 5px; 
+border-radius: 5px;
+ border: none;
+ }
+button {
+ background-color: #fff;
+ color: #ff6f61; 
+cursor: pointer; 
+font-weight: bold;
+ }
+button:hover { background-color: #ffe6e1; }
+.recipe-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; padding: 20px; }
+.recipe-card { 
+background: rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+</style>
+<head>
+<body>
+
+<header>
+<h1>🍲 Recipe Finder</h1>
+<div class="search-bar">
+<input type="text" id="searchInput" placeholder="Search by ingredient or recipe name">
+<select id="cuisineSelect">
+<option value="">All Cuisines</option>
+<option value="Italian">Italian</option>
+<option value="Indian">Indian</option>
+<option value="Chinese">Chinese</option>
+<option value="Mexican">Mexican</option>
+</select>
+<button id="searchBtn">Search</button>
+</div>
+</header>
+
+<main>
+<div id="recipes" class="recipe-container"></div>
+</main>
+
+<div id="recipeModal" class="modal">
+<div class="modal-content">
+<button class="close-btn" onclick="closeModal()">Close</button>
+<div id="modalBody"></div>
+</div>
+</div>
+
+<script>
+const apiKey = "eb90d7770922414cad05dd2c8ce500f9";
+const searchBtn = document.getElementById("searchBtn");
+const searchInput = document.getElementById("searchInput");
+const cuisineSelect = document.getElementById("cuisineSelect");
+const recipesDiv = document.getElementById("recipes");
+const modal = document.getElementById("recipeModal");
+const modalBody = document.getElementById("modalBody");
+
+searchBtn.addEventListener("click", () => {
+    const query = searchInput.value.trim();
+    const cuisine = cuisineSelect.value;
+    if(!query){ alert("Please enter a search term"); return; }
+    getRecipes(query, cuisine);
+});
+
+async function getRecipes(query, cuisine){
+    recipesDiv.innerHTML = "<p>Loading recipes...</p>";
+    try{
+        // Use CORS proxy to avoid browser blocking
+        const apiURL = `https://api.spoonacular.com/recipes/complexSearch?apiKey=${apiKey}&query=${query}&number=12&addRecipeInformation=true${cuisine ? `&cuisine=${cuisine}` : ''}`;
+        const url = `https://api.allorigins.win/raw?url=${encodeURIComponent(apiURL)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        displayRecipes(data.results);
+    } catch(error){
+        recipesDiv.innerHTML = "<p>Error fetching recipes. Try again.</p>";
+        console.error(error);
+    }
+}
+
+function displayRecipes(recipes){
+    recipesDiv.innerHTML = "";
+    if(!recipes || recipes.length===0){ recipesDiv.innerHTML = "<p>No recipes found.</p>"; return; }
+    recipes.forEach(recipe=>{
+        const card = document.createElement("div");
+        card.className="recipe-card";
+        card.innerHTML = `
+            <img src="${recipe.image}" alt="${recipe.title}">
+            <div class="content">
+                <h3>${recipe.title}</h3>
+                <p><strong>Ready in:</strong> ${recipe.readyInMinutes} mins</p>
+                <p><strong>Servings:</strong> ${recipe.servings}</p>
+                <button onclick='showDetails(${JSON.stringify(recipe)})'>View Recipe</button>
+            </div>
+        `;
+        recipesDiv.appendChild(card);
+    });
+}
+
+function showDetails(recipe){
+    const ingredients = recipe.extendedIngredients.map(ing=>`<li>${ing.original}</li>`).join("");
+    const instructions = recipe.instructions ? recipe.instructions : "No instructions available.";
+    modalBody.innerHTML = `
+        <h2>${recipe.title}</h2>
+        <img src="${recipe.image}" alt="${recipe.title}" style="width:100%; border-radius:10px;">
+        <h3>Ingredients:</h3>
+        <ul>${ingredients}</ul>
+        <h3>Instructions:</h3>
+        <p>${instructions.replace(/<[^>]+>/g,'')}</p>
+    `;
+    modal.style.display="flex";
+}
+
+function closeModal(){ modal.style.display="none"; }
+
+window.onclick = function(event){ if(event.target==modal) modal.style.display="none"; }
+</script>
+
+</body>
+</html>
